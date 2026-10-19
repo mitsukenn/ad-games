@@ -165,3 +165,44 @@ rep('href="../feedback.html?game=million"', 'href="../feedback.html?game=event"'
 with io.open(DST, "w", encoding="utf-8", newline="\n") as f:
     f.write(html)
 print("書き出し:", DST, len(html), "bytes")
+
+
+# ============================================================
+# スタンドアロン版（別リポジトリで GitHub Pages に置く用）
+#   python event/build.py --out ../41_nagasaki_quest_event
+# 素材を assets/ 直下にまとめて、../ を使わない形にする。webp と mp3 だけ持っていく
+# ============================================================
+if "--out" in sys.argv:
+    import shutil, glob
+    out = os.path.abspath(sys.argv[sys.argv.index("--out") + 1])
+    os.makedirs(out, exist_ok=True)
+    sa = html
+    sa = sa.replace('"../assets/', '"assets/').replace("url(../assets/", "url(assets/").replace("'../assets/", "'assets/")
+    # 感想ページは ad-games 側にしかないので、リンクを外す
+    sa = sa.replace('<a class="howto-link" href="../feedback.html?game=event">感想を送る</a>', '')
+    sa = sa.replace('<a class="btn ghost" href="../feedback.html?game=event">💬 感想・改善案を送る</a>', '')
+    assert "../" not in sa, "../ が残っている"
+    with io.open(os.path.join(out, "million_march.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(sa)
+    idx = io.open(os.path.join(HERE, "index.html"), encoding="utf-8").read().replace('url("../assets/', 'url("assets/')
+    with io.open(os.path.join(out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(idx)
+    shutil.copy(os.path.join(HERE, "sample_doodle.png"), out)
+    root = os.path.join(HERE, "..", "assets")
+    def put(src_glob, sub):
+        d = os.path.join(out, "assets", sub); os.makedirs(d, exist_ok=True)
+        n = 0
+        for f in glob.glob(src_glob):
+            shutil.copy(f, d); n += 1
+        print("  assets/%s: %d" % (sub, n))
+    put(os.path.join(root, "prepared", "*.png"), "prepared")          # SpriteKit は png を読む
+    put(os.path.join(root, "v2", "*.webp"), "v2")
+    put(os.path.join(root, "v2g", "*.webp"), "v2g")
+    put(os.path.join(root, "evolve", "*.webp"), "evolve")
+    put(os.path.join(root, "level-units", "*.webp"), "level-units")
+    put(os.path.join(root, "bgm", "*.mp3"), "bgm")
+    put(os.path.join(root, "icons", "million-1*.png"), "icons")
+    put(os.path.join(root, "backgrounds", "map_unknown.webp"), "backgrounds")
+    put(os.path.join(HERE, "assets", "backgrounds", "*.webp"), "backgrounds")
+    with io.open(os.path.join(out, ".nojekyll"), "w") as f: f.write("")
+    print("スタンドアロン版:", out)

@@ -45,3 +45,13 @@ python event/build.py
 - 本物のカメラ（タブレット・スマホの `capture="environment"`）での取り込み。確認したのはサンプル画像だけ
 - 兵力150超で「隊長」の段が落書きになるところ、11面以降（`EXTRA_THEMES`）の背景
 - 幅320px（390pxと800pxは確認済み）
+
+## 別リポジトリで公開する（GitHub Pages）
+
+まちのAI屋さんのサイト（machino-ai.jp）とは別の場所に置くため、`--out` でスタンドアロン版を書き出す。素材は `assets/` 直下にまとめ、`../` を使わない。感想リンクは外す。
+
+```bash
+python event/build.py --out ../41_nagasaki_quest_event
+```
+
+注意：`mitsukenn` アカウントのプロジェクトは、ユーザーサイトの独自ドメイン設定により **machino-ai.jp/<リポジトリ名>/** で公開される（mitsukenn.github.io/ad-games/ → machino-ai.jp にリダイレクトされるのと同じ）。machino-ai.jp を使わない URL にするなら、別の GitHub 組織（Organization）か別アカウントで公開する。
