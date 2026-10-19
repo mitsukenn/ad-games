@@ -271,6 +271,7 @@ STORY_JS = r"""
 <script>
 /* オープニング：背景を切り替えながらナレーションを流す。index.html で新しい隊長を取り込むたびに ev: が消えるので、子ども1人につき1回見る */
 (() => {
+  const HERO_NAME = (() => { try { return (localStorage.getItem("ev:hero.name") || "").trim().slice(0, 8); } catch (e) { return ""; } })();   // 本体の HERO_NAME は別スクリプトの中なので、ここでも読む
   const SCENES = [
     ["nagasaki_01_meganebashi", "いまから450年前。長崎は、海と山にはさまれた、小さな村でした。"],
     ["nagasaki_02_dejima", "船に乗って、遠い国からたくさんの人がやってきました。日本で外国とつながる港は、長崎だけ。カステラも、ちゃんぽんも、ガラスも、ここから日本中に広まったのです。"],
@@ -324,6 +325,39 @@ rep("  .ov{\n", STORY_CSS + "  .ov{\n")
 rep("</script>\n\n</body></html>", "</script>\n" + STORY_JS + "\n</body></html>")
 # タイトルから見直せるように
 rep('<button class="howto-link" id="btnHowto">遊び方</button>', '<button class="howto-link" id="btnHowto">遊び方</button><button class="howto-link" id="btnStory">ものがたり</button>')
+
+# --- 隊長の名前（index.html で入力。ゲームのところどころで呼ぶ） ---
+rep("const Hero = (() => {",
+    "const HERO_NAME = (() => { try { return (localStorage.getItem(\"ev:hero.name\") || \"\").trim().slice(0, 8); } catch (e) { return \"\"; } })();\n"
+    "const heroCall = () => (HERO_NAME ? HERO_NAME + \"隊長\" : \"隊長\");\n"
+    "const Hero = (() => {")
+# 出撃時：面の告知の下に名前を呼ぶ
+rep("  else showBanner(\"STAGE \" + st, st === 1 ? place + \" ─ 進め、進め！\" : place);",
+    "  else showBanner(\"STAGE \" + st, st === 1 ? place + \" ─ 進め、進め！\" : place);\n"
+    "  setTimeout(() => { if (state === \"run\") popText(heroCall() + \"、出撃！\", C.gold, crowd.z + 6, true); }, 900);")
+# アイテムを拾ったとき
+rep("  popText(it.food.name + \"！ +\" + fmt(crowd.count - before), C.gold, it.z, true);",
+    "  popText((Math.random() < 0.5 ? heroCall() + \"、\" : \"\") + it.food.name + \"！ +\" + fmt(crowd.count - before), C.gold, it.z, true);")
+# 隊の結成
+rep("      popText(RANK_NAME[top] + \" 結成!\", C.gold, crowd.z + 4, true);",
+    "      popText((HERO_NAME ? HERO_NAME + \"の\" : \"\") + RANK_NAME[top] + \" 結成!\", C.gold, crowd.z + 4, true);")
+# 制圧・全滅・制覇の画面
+rep("  document.getElementById(\"clearTitle\").textContent = \"神殿を制圧した\";\n  document.getElementById(\"btnNext\").textContent = \"次のステージへ\";",
+    "  document.getElementById(\"clearTitle\").textContent = heroCall() + \"、神殿を制圧！\";\n  document.getElementById(\"btnNext\").textContent = \"次のステージへ\";")
+rep("      <h2 class=\"lose\">軍勢は尽きた</h2>", "      <h2 class=\"lose\" id=\"overTitle\">軍勢は尽きた</h2>")
+rep("  document.getElementById(\"oStage\").textContent = \"Stage \" + stage;",
+    "  document.getElementById(\"overTitle\").textContent = heroCall() + \"、軍勢は尽きた\";\n  document.getElementById(\"oStage\").textContent = \"Stage \" + stage;")
+rep("      <h1 style=\"font-size:clamp(28px,6vw,42px)\">神殿は落ちた</h1>", "      <h1 style=\"font-size:clamp(28px,6vw,42px)\" id=\"winTitle\">神殿は落ちた</h1>")
+rep("    document.getElementById(\"wArmy\").textContent  = fmt(crowd.count);",
+    "    document.getElementById(\"winTitle\").textContent = heroCall() + \"、神殿は落ちた\";\n    document.getElementById(\"wArmy\").textContent  = fmt(crowd.count);")
+# タイトル画面：名前を見出しの上に
+rep("      <h1>長崎クエスト</h1>", "      <h1>長崎クエスト</h1>\n      <p class=\"tag-line\" id=\"heroLine\" hidden></p>")
+rep("const ovTitle = document.getElementById(\"ovTitle\");",
+    "const ovTitle = document.getElementById(\"ovTitle\");\n"
+    "if (HERO_NAME) { const hl = document.getElementById(\"heroLine\"); hl.textContent = HERO_NAME + \"隊長、準備はいいか。\"; hl.hidden = false; }")
+# 紙芝居の最後の場面だけ、名前で呼びかける（音声は「きみ」のまま）
+rep("[\"nagasaki_05_glover\", \"きみが描いた隊長といっしょに、",
+    "[\"nagasaki_05_glover\", (HERO_NAME ? HERO_NAME + \"隊長\" : \"きみが描いた隊長\") + \"といっしょに、")
 
 with io.open(DST, "w", encoding="utf-8", newline="\n") as f:
     f.write(html)
