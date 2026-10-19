@@ -51,7 +51,7 @@ python event/build.py
 まちのAI屋さんのサイト（machino-ai.jp）とは別の場所に置くため、`--out` でスタンドアロン版を書き出す。素材は `assets/` 直下にまとめ、`../` を使わない。感想リンクは外す。
 
 ```bash
-python event/build.py --out ../41_nagasaki_quest_event
+python event/build.py --out ../41_nagasaki_quest_event   # → mitsukenn/boku-no-taicho（machino-ai.jp/boku-no-taicho/）に push
 ```
 
 注意：`mitsukenn` アカウントのプロジェクトは、ユーザーサイトの独自ドメイン設定により **machino-ai.jp/<リポジトリ名>/** で公開される（mitsukenn.github.io/ad-games/ → machino-ai.jp にリダイレクトされるのと同じ）。machino-ai.jp を使わない URL にするなら、別の GitHub 組織（Organization）か別アカウントで公開する。
