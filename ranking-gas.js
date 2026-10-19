@@ -59,7 +59,7 @@ var GAMES = ['geigeki', 'million'];
 var PLAY_GAMES = { geigeki: '迎撃ロード', million: 'Million March', power: 'パワータワー', snow: 'スノーグリル', tetris: 'テトリスパズル' };
 var PLAY_SHEET = 'plays';
 var FEEDBACK_SHEET = 'feedback';
-var FEEDBACK_GAMES = { lab: '実験室全体' };        // PLAY_GAMES に加えて選べるもの
+var FEEDBACK_GAMES = { lab: '実験室全体', event: 'ぼくの隊長（イベント）' };   // PLAY_GAMES に加えて選べるもの
 var FEEDBACK_KINDS = ['感想', '改善案', '不具合'];
 var FEEDBACK_MAX = 600;
 
