@@ -178,6 +178,7 @@ if "--out" in sys.argv:
     os.makedirs(out, exist_ok=True)
     sa = html
     sa = sa.replace('"../assets/', '"assets/').replace("url(../assets/", "url(assets/").replace("'../assets/", "'assets/")
+    sa = sa.replace("'assets/ancient-valley.png'", "'assets/ancient-valley.webp'")   # 背景が読めないときの予備絵。webp だけ持っていく
     # 感想ページは ad-games 側にしかないので、リンクを外す
     sa = sa.replace('<a class="howto-link" href="../feedback.html?game=event">感想を送る</a>', '')
     sa = sa.replace('<a class="btn ghost" href="../feedback.html?game=event">💬 感想・改善案を送る</a>', '')
@@ -202,6 +203,7 @@ if "--out" in sys.argv:
     put(os.path.join(root, "level-units", "*.webp"), "level-units")
     put(os.path.join(root, "bgm", "*.mp3"), "bgm")
     put(os.path.join(root, "icons", "million-1*.png"), "icons")
+    put(os.path.join(root, "ancient-valley.webp"), "")
     put(os.path.join(root, "backgrounds", "map_unknown.webp"), "backgrounds")
     put(os.path.join(HERE, "assets", "backgrounds", "*.webp"), "backgrounds")
     with io.open(os.path.join(out, ".nojekyll"), "w") as f: f.write("")
