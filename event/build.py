@@ -335,9 +335,7 @@ rep("const Hero = (() => {",
 rep("  else showBanner(\"STAGE \" + st, st === 1 ? place + \" ─ 進め、進め！\" : place);",
     "  else showBanner(\"STAGE \" + st, st === 1 ? place + \" ─ 進め、進め！\" : place);\n"
     "  setTimeout(() => { if (state === \"run\") popText(heroCall() + \"、出撃！\", C.gold, crowd.z + 6, true); }, 900);")
-# アイテムを拾ったとき
-rep("  popText(it.food.name + \"！ +\" + fmt(crowd.count - before), C.gold, it.z, true);",
-    "  popText((Math.random() < 0.5 ? heroCall() + \"、\" : \"\") + it.food.name + \"！ +\" + fmt(crowd.count - before), C.gold, it.z, true);")
+# アイテムを拾ったときは名前を呼ばない（くどい。2026-10-19 本人）
 # 隊の結成
 rep("      popText(RANK_NAME[top] + \" 結成!\", C.gold, crowd.z + 4, true);",
     "      popText((HERO_NAME ? HERO_NAME + \"の\" : \"\") + RANK_NAME[top] + \" 結成!\", C.gold, crowd.z + 4, true);")
