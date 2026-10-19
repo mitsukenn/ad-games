@@ -55,3 +55,10 @@ python event/build.py --out ../41_nagasaki_quest_event   # → mitsukenn/boku-no
 ```
 
 注意：`mitsukenn` アカウントのプロジェクトは、ユーザーサイトの独自ドメイン設定により **machino-ai.jp/<リポジトリ名>/** で公開される（mitsukenn.github.io/ad-games/ → machino-ai.jp にリダイレクトされるのと同じ）。machino-ai.jp を使わない URL にするなら、別の GitHub 組織（Organization）か別アカウントで公開する。
+
+## 2026-10-19 追加分
+
+- **タイトル「長崎クエスト」**（委員会の了承待ちだが、本人の指示で先行）
+- **長崎のアイテム**：道の端に落ちている（2ゲートに1つ）。拾うと兵力+8%（最低+3）、クリア画面に「集めた長崎のもの」。絵は `assets/items/`（ChatGPT で制作 → `make_items.py` で白抜き・256px webp。元PNGは `assets/items_src/`、git 管理外）。カステラ・ちゃんぽん・皿うどん・角煮まんじゅう・トルコライス・ミルクセーキ
+- **オープニングの紙芝居**：背景7場面＋ナレーション。台本は `story.md`、音声は `make_story_audio.py`（Gemini TTS・Kore の声・本人の許可あり）で `assets/story/01〜07.mp3`。子ども1人につき1回（`ev:story.seen`）。「とばす」あり。タイトルの「ものがたり」で見直せる
+- 落書きの隊長を大きく（先頭は兵の3.2倍）、白ふちどりを太く、足元に金の光の輪

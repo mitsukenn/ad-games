@@ -2,3 +2,4 @@ _asset_work/
 .claude/*
 !.claude/launch.json
 event/assets/backgrounds_src/
+event/assets/items_src/

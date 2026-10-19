@@ -53,9 +53,9 @@ rep('const MAP_KEY = "mm.map";', 'const MAP_KEY = "ev:mm.map";')   # マップ�
 rep_re(r'const RANKING_API = "[^"]+";', 'const RANKING_API = "";', 1)
 
 # --- 名前（事業名が決まるまで仮） ---
-rep("<title>Million March</title>", "<title>ぼくの隊長（試作）</title>")
-rep("<h1>Million March</h1>", "<h1>ぼくの隊長</h1>")
-rep('<meta name="apple-mobile-web-app-title" content="Million March">', '<meta name="apple-mobile-web-app-title" content="ぼくの隊長">')
+rep("<title>Million March</title>", "<title>長崎クエスト</title>")
+rep("<h1>Million March</h1>", "<h1>長崎クエスト</h1>")
+rep('<meta name="apple-mobile-web-app-title" content="Million March">', '<meta name="apple-mobile-web-app-title" content="長崎クエスト">')
 
 # --- 落書きの隊長 ---
 HERO = r'''
@@ -81,7 +81,7 @@ const Hero = (() => {
         const sil = document.createElement("canvas"); sil.width = w; sil.height = h;
         const sg = sil.getContext("2d");
         sg.drawImage(img, 0, 0); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#fff"; sg.fillRect(0, 0, w, h);
-        const o = Math.max(2, Math.round(Math.max(w, h) * 0.018));
+        const o = Math.max(2, Math.round(Math.max(w, h) * 0.028));
         for (let a = 0; a < 8; a++) g.drawImage(sil, -w / 2 + Math.cos(a * Math.PI / 4) * o, -h + Math.sin(a * Math.PI / 4) * o, w, h);
         g.drawImage(img, -w / 2, -h, w, h);
         return c;
@@ -110,7 +110,12 @@ rep("    flag: i % 53 === 11,  // 大軍になったら旗を掲げる兵\n",
 # 描くとき：味方の先頭と「隊長」の段は落書きで。武器は重ねない
 rep("  const sid = SP.first(ids);\n  if (sid && SP.foot(ctx, sid, p.x, feet, h * 1.08)) {",
     "  if (ally && (u.lead || r === 1) && Hero.ok()) {\n"
-    "    Hero.foot(ctx, p.x, feet, h * 1.08 * (u.lead ? 2.4 : 1.25), frame);\n"
+    "    if (u.lead) {   // 先頭の隊長は足元に金色の光の輪を出して目立たせる\n"
+    "      ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = Math.max(1.5, p.s * 0.09);\n"
+    "      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * 0.9, p.s * 0.28, 0, 0, Math.PI * 2); ctx.stroke();\n"
+    "      ctx.fillStyle = 'rgba(255,214,120,.18)'; ctx.fill();\n"
+    "    }\n"
+    "    Hero.foot(ctx, p.x, feet, h * 1.08 * (u.lead ? 3.2 : 1.3), frame);\n"
     "    return;\n"
     "  }\n"
     "  const sid = SP.first(ids);\n  if (sid && SP.foot(ctx, sid, p.x, feet, h * 1.08)) {")
@@ -162,6 +167,164 @@ rep("""  if (localStorage.getItem('machino-ai-noga') === '1' || location.hostnam
   }""", """  window['ga-disable-G-740PJ5K47G'] = true;   // イベント版は計測しない""")
 rep('href="../feedback.html?game=million"', 'href="../feedback.html?game=event"', 2)
 
+# --- 長崎のアイテム（道に落ちている。拾うと兵力が増え、図鑑にたまる） ---
+FOODS = r"""
+/* ===== 長崎のアイテム（イベント用）=====
+   道の端に落ちている。通ると拾えて兵力が少し増え、クリア画面の図鑑にたまる。絵は event/assets/items/（ChatGPT で制作・白抜き） */
+const FOODS = [
+  { id: "castella", name: "カステラ" },
+  { id: "champon", name: "ちゃんぽん" },
+  { id: "saraudon", name: "皿うどん" },
+  { id: "kakuni", name: "角煮まんじゅう" },
+  { id: "turkish", name: "トルコライス" },
+  { id: "milkseki", name: "ミルクセーキ" },
+];
+const FOOD_BONUS = 0.08;     // 拾ったときの兵力の伸び（8%・最低+3）
+const foodImgs = {};
+for (const f of FOODS) { const im = new Image(); im.src = "assets/items/" + f.id + ".webp"; foodImgs[f.id] = im; }
+const foodsGot = () => store.get("mm.foods", {}) || {};
+function eatFood(it) {
+  it.got = 1;
+  const before = crowd.count;
+  setCount(Math.max(before + 3, Math.round(before * (1 + FOOD_BONUS))));
+  popText(it.food.name + "！ +" + fmt(crowd.count - before), C.gold, it.z, true);
+  const got = foodsGot(); got[it.food.id] = (got[it.food.id] || 0) + 1; store.set("mm.foods", got);
+  for (let i = 0; i < 16; i++) puff(it.x + rnd(-.5, .5), rnd(.6, 1.6), it.z, C.gold, 1);
+  addFx("fx_spark", it.x, 1.4, it.z, 1.6, 0.5, 1.2);
+  Snd.great(); vib(20); bumpArmy();
+}
+function drawFood(it) {
+  if (it.got > 0) return;
+  const bob = Math.sin(time * 3 + it.z) * 0.12;
+  const b = proj(it.x, 0.55 + bob, it.z), g = proj(it.x, 0, it.z);
+  if (!b || !g) return;
+  const s = g.s;
+  const alpha = Math.max(0, Math.min(1, (DRAW_Z - (it.z - cam.z)) / 34));
+  if (alpha <= 0 || s < 2) return;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.beginPath(); ctx.ellipse(g.x, g.y, s * 0.55, s * 0.16, 0, 0, 6.2832); ctx.fill();
+  const im = foodImgs[it.food.id], h = 1.5 * s;
+  if (im && im.complete && im.naturalWidth) {
+    const w = h * im.naturalWidth / im.naturalHeight;
+    ctx.drawImage(im, b.x - w / 2, b.y - h / 2, w, h);
+  } else {
+    ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(b.x, b.y, s * 0.5, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+/** クリア画面に出す「集めた長崎のもの」 */
+function foodsSummary() {
+  const got = foodsGot(), names = FOODS.filter((f) => got[f.id]).map((f) => f.name);
+  return names.length ? "集めた長崎のもの（" + names.length + "/" + FOODS.length + "）：" + names.join("・") : "道に落ちている長崎のものを拾うと、兵力が増えて図鑑にたまる。";
+}
+
+"""
+rep("/* --- 宝箱 -------------------------------------------------- */", FOODS + "/* --- 宝箱 -------------------------------------------------- */")
+
+# 置く：2ゲートに1つ、ゲートとゲートの間の道の端に
+rep("    z += rnd(gap, gap + 6);\n\n    // 道の途中に巨人。",
+    "    z += rnd(gap, gap + 6);\n"
+    "    if (i % 2 === 0) items.push({ type: \"food\", z: z - rnd(4, 7), x: Math.random() < 0.5 ? -1.6 : 1.6, food: FOODS[(st * 3 + i) % FOODS.length], got: 0 });\n\n"
+    "    // 道の途中に巨人。")
+
+# 拾う
+rep("    } else if (it.type === \"chest\") {\n      if (!it.open && crowd.pz < it.z && crowd.z >= it.z) {",
+    "    } else if (it.type === \"food\") {\n"
+    "      if (!it.got && crowd.pz < it.z && crowd.z >= it.z) {\n"
+    "        if (Math.abs(crowd.x - it.x) < 1.7) eatFood(it); else it.got = -1;   // 取り逃し\n"
+    "      }\n"
+    "    } else if (it.type === \"chest\") {\n      if (!it.open && crowd.pz < it.z && crowd.z >= it.z) {")
+
+# 描く（奥・手前の2か所）
+rep("    if (it.type === \"chest\") drawChest(it);\n    else if (it.type === \"gate\") drawGate(it);",
+    "    if (it.type === \"chest\") drawChest(it);\n    else if (it.type === \"food\") drawFood(it);\n    else if (it.type === \"gate\") drawGate(it);", 2)
+
+# クリア画面に図鑑
+rep("  document.getElementById(\"clearTitle\").textContent = \"神殿を制圧した\";\n  document.getElementById(\"btnNext\").textContent = \"次のステージへ\";",
+    "  document.getElementById(\"clearTitle\").textContent = \"神殿を制圧した\";\n  document.getElementById(\"btnNext\").textContent = \"次のステージへ\";\n"
+    "  document.getElementById(\"clearLede\").textContent = foodsSummary();")
+
+# --- オープニングのストーリー（紙芝居。背景8枚＋Geminiのナレーション。台本は story.md） ---
+STORY_HTML = r"""
+  <div class="ov story" id="ovStory" hidden>
+    <div class="story-bg" id="storyBg"></div>
+    <div class="story-bg" id="storyBg2"></div>
+    <div class="story-text" id="storyText"></div>
+    <div class="story-ui">
+      <button class="btn" id="storyStart">▶ ものがたりをはじめる</button>
+      <button class="btn ghost" id="storyNext" hidden>つぎへ</button>
+      <button class="howto-link" id="storySkip">とばす</button>
+    </div>
+  </div>
+"""
+STORY_CSS = r"""
+  .story{padding:0; background:#000}
+  .story-bg{position:absolute; inset:0; background:center/cover no-repeat; opacity:0; transition:opacity 1.2s ease}
+  .story-bg.on{opacity:1}
+  .story-text{position:absolute; left:0; right:0; bottom:22%; padding:0 24px; text-align:center; color:#fff; font-size:clamp(17px,2.6vw,24px); line-height:1.7; text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px #000; opacity:0; transition:opacity .6s}
+  .story-text.on{opacity:1}
+  .story-ui{position:absolute; left:0; right:0; bottom:6%; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap}
+  .story-ui .howto-link{color:rgba(255,255,255,.75)}
+"""
+STORY_JS = r"""
+<script>
+/* オープニング：背景を切り替えながらナレーションを流す。index.html で新しい隊長を取り込むたびに ev: が消えるので、子ども1人につき1回見る */
+(() => {
+  const SCENES = [
+    ["nagasaki_01_meganebashi", "いまから450年前。長崎は、海と山にはさまれた、小さな村でした。"],
+    ["nagasaki_02_dejima", "船に乗って、遠い国からたくさんの人がやってきました。日本で外国とつながる港は、長崎だけ。カステラも、ちゃんぽんも、ガラスも、ここから日本中に広まったのです。"],
+    ["nagasaki_07_kunchi", "長崎の人たちは、よその国の文化をこわがらず、自分たちの祭りや食べものに混ぜて、新しいものを作ってきました。"],
+    ["nagasaki_04_gunkanjima", "船を作る技、海の底から石炭をほる技。長崎の人の手が、日本を動かしてきました。"],
+    ["nagasaki_03_inasayama", "そしていま。この光のひとつひとつが、長崎で働く人たち、長崎で暮らす家族です。"],
+    ["nagasaki_08_tram", "でも、長崎の人は、少しずつ減っています。このまちの次の450年は、だれが作るのでしょう。"],
+    ["nagasaki_05_glover", "きみが描いた隊長といっしょに、長崎のまちを進みましょう。カステラを拾い、仲間を集め、まだ見たことのない長崎へ。未来の長崎を作るのは、きみです。"],
+  ];
+  const ov = document.getElementById("ovStory"), bgs = [document.getElementById("storyBg"), document.getElementById("storyBg2")];
+  const txt = document.getElementById("storyText"), bStart = document.getElementById("storyStart"), bNext = document.getElementById("storyNext"), bSkip = document.getElementById("storySkip");
+  const K = "ev:story.seen";
+  let i = -1, audio = null, timer = 0, cur = 0;
+  function seen() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  function markSeen() { try { localStorage.setItem(K, "1"); } catch (e) {} }
+  function show(n) {
+    i = n;
+    const [bg, t] = SCENES[n];
+    cur ^= 1;
+    bgs[cur].style.backgroundImage = "url(assets/backgrounds/" + bg + ".webp)";
+    bgs[cur].classList.add("on"); bgs[cur ^ 1].classList.remove("on");
+    txt.classList.remove("on"); setTimeout(() => { txt.textContent = t; txt.classList.add("on"); }, 300);
+    if (audio) { audio.pause(); audio = null; }
+    clearTimeout(timer);
+    audio = new Audio("assets/story/" + String(n + 1).padStart(2, "0") + ".mp3");
+    audio.onended = () => { timer = setTimeout(next, 900); };
+    audio.onerror = () => { timer = setTimeout(next, 5500); };
+    audio.play().catch(() => { timer = setTimeout(next, 5500); });
+  }
+  function next() { if (i + 1 < SCENES.length) show(i + 1); else end(); }
+  function end() {
+    clearTimeout(timer); if (audio) { audio.pause(); audio = null; }
+    markSeen(); ov.hidden = true;
+    const title = document.getElementById("ovTitle"); if (title) title.hidden = false;
+  }
+  function open() {
+    i = -1; ov.hidden = false; bStart.hidden = false; bNext.hidden = true; txt.textContent = ""; txt.classList.remove("on");
+    bgs[0].style.backgroundImage = "url(assets/backgrounds/" + SCENES[0][0] + ".webp)"; bgs[0].classList.add("on"); bgs[1].classList.remove("on");
+    const title = document.getElementById("ovTitle"); if (title) title.hidden = true;
+  }
+  bStart.addEventListener("click", () => { bStart.hidden = true; bNext.hidden = false; show(0); });
+  bNext.addEventListener("click", next);
+  bSkip.addEventListener("click", end);
+  const again = document.getElementById("btnStory"); if (again) again.addEventListener("click", open);
+  if (!seen() && !location.search.includes("nostory")) open();
+})();
+</script>
+"""
+rep('  <div class="ov" id="ovTitle">', STORY_HTML + '  <div class="ov" id="ovTitle">')
+rep("  .ov{\n", STORY_CSS + "  .ov{\n")
+rep("</script>\n\n</body></html>", "</script>\n" + STORY_JS + "\n</body></html>")
+# タイトルから見直せるように
+rep('<button class="howto-link" id="btnHowto">遊び方</button>', '<button class="howto-link" id="btnHowto">遊び方</button><button class="howto-link" id="btnStory">ものがたり</button>')
+
 with io.open(DST, "w", encoding="utf-8", newline="\n") as f:
     f.write(html)
 print("書き出し:", DST, len(html), "bytes")
@@ -206,5 +369,7 @@ if "--out" in sys.argv:
     put(os.path.join(root, "ancient-valley.webp"), "")
     put(os.path.join(root, "backgrounds", "map_unknown.webp"), "backgrounds")
     put(os.path.join(HERE, "assets", "backgrounds", "*.webp"), "backgrounds")
+    put(os.path.join(HERE, "assets", "items", "*.webp"), "items")
+    put(os.path.join(HERE, "assets", "story", "*.mp3"), "story")
     with io.open(os.path.join(out, ".nojekyll"), "w") as f: f.write("")
     print("スタンドアロン版:", out)
