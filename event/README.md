@@ -10,7 +10,7 @@
 |---|---|
 | `index.html` | 取り込みページ。写真（またはサンプル）→ 紙の白を透明にして切り出し → `localStorage["ev:hero"]` に PNG の dataURL → `million_march.html` へ |
 | `build.py` | `../million_march.html` から `million_march.html` を生成する。置き換えは件数を確かめて当てる。**手で直さず、build.py を直して再生成する** |
-| `million_march.html` | 生成物。素材パスは `../assets/`、保存キーは `ev:` 始まり、ランキングは送らない |
+| `million_march.html` | 生成物。素材パスは `../assets/`、保存キーは `ev:` 始まり、ランキングは GAS に `nagasaki` として記録 |
 | `sample_doodle.png` | 動作確認用の見本（影つきの紙に太い線）。会場でカメラが使えないときの逃げ道にもなる |
 
 ```bash
@@ -36,7 +36,7 @@ python event/build.py
 
 ## 本体との切り分け
 
-- Google アナリティクスは送らない（`ga-disable` を常に立てる）。ランキング・プレイ回数も送らない（`RANKING_API = ""`）
+- Google アナリティクスは送らない（`ga-disable` を常に立てる）。プレイ回数も送らない。ランキングは、登録を押したときだけニックネームと記録を送る（GAS の `GAMES` に `nagasaki` が入るまでは、ボタンも出ない）
 - 感想は `../feedback.html?game=event`。**GAS 側（`ranking-gas.js` の `FEEDBACK_GAMES`）に `event` を足してあるので、Apps Script に貼り直して再デプロイするまで、イベント版からの感想は「invalid game」で弾かれる**
 - 元PNG（`assets/backgrounds_src/`、約20MB）は `.gitignore` で除外。公開に乗るのは webp だけ
 

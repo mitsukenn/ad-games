@@ -49,8 +49,25 @@ rep('del(k) { try { localStorage.removeItem(k);', 'del(k) { try { localStorage.r
 rep('"zg.best"', '"ev:zg.best"', 2)
 rep('const MAP_KEY = "mm.map";', 'const MAP_KEY = "ev:mm.map";')   # マップは store を通さず直接読み書きしている
 
-# --- ランキング・プレイ回数は送らない（本体の集計に混ざるため） ---
-rep_re(r'const RANKING_API = "[^"]+";', 'const RANKING_API = "";', 1)
+# --- ランキングは本体と同じ GAS に、別のゲーム "nagasaki" として記録する。プレイ回数は送らない ---
+# GAS は知らないゲーム名を geigeki 扱いにするので、?view=players に nagasaki があるとき（ranking-gas.js の更新後）だけ使う
+rep('const GAME_ID = "million";', '''const GAME_ID = "nagasaki";
+let rankReady = false;   // 受け側が長崎クエストに対応していると確かめられたら true（それまでランキングは出さない・送らない）
+/* AIへの注文で楽にしたゲームは、ランキングに入れない。兵力はマップに残って次の面へ続くので、一度でも使ったら、隊長をとりなおすまで（ev: が消えるまで）対象外 */
+function markEased() { const o = Order.all(); if (o.enemy < 1 || o.speed < 1 || o.army > 0 || o.food > 1 || o.giant === false) store.set("rk.eased", 1); }''')
+rep("function countPlay() {\n  if (!RANKING_API) return;\n", "function countPlay() {\n  markEased();\n  return;   // 長崎クエストは、プレイ回数を送らない\n")
+rep('if (RANKING_API) document.getElementById("btnRankTitle").hidden = false;',
+    '''if (RANKING_API && location.protocol !== "file:") fetch(RANKING_API + "?view=players", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+  if (!d.players || typeof d.players[GAME_ID] !== "number") return;
+  rankReady = true; document.getElementById("btnRankTitle").hidden = false;
+}).catch(() => {});''')
+rep("const on = !!RANKING_API;", 'const eased = store.get("rk.eased", 0) === 1, on = rankReady && !eased;')
+rep('document.getElementById("btnRankRec").hidden = !on;', 'document.getElementById("btnRankRec").hidden = !rankReady;')
+rep('recName.value = store.get("mm.name", "");', 'recName.value = store.get("mm.name", "") || HERO_NAME;')
+rep('recMsg.textContent = on ? "今週のランキングに記録を残そう" : "";',
+    'recMsg.textContent = on ? "ランキングはみんなに見えるよ。本名は入れないでね" : rankReady ? "AIに注文して楽にしたゲームは、ランキングに入らないよ" : "";')
+rep("if (!RANKING_API || !lastResult || registered) return;", "if (!rankReady || !lastResult || registered) return;")
+rep('placeholder="なまえ（12文字まで）"', 'placeholder="ニックネーム（12文字まで）"')
 
 # --- 名前（事業名が決まるまで仮） ---
 rep("<title>Million March</title>", "<title>長崎クエスト</title>")

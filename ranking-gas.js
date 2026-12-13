@@ -54,7 +54,7 @@ var TOP_N = 20;
 var MAX_STAGE = 99;          // エクストラステージは終わりがないので余裕を持たせる
 var MAX_ARMY = 1e15;
 var MAX_KILLS = 1e12;
-var GAMES = ['geigeki', 'million'];
+var GAMES = ['geigeki', 'million', 'nagasaki'];   // nagasaki = 長崎クエスト（event/）
 // プレイ回数を数えるゲーム（ランキングの無いゲームも含む）と、シートに出す名前
 var PLAY_GAMES = { geigeki: '迎撃ロード', million: 'Million March', power: 'パワータワー', snow: 'スノーグリル', tetris: 'テトリスパズル' };
 var PLAY_SHEET = 'plays';

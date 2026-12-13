@@ -840,7 +840,7 @@ gtag('config', 'G-740PJ5K47G');
   <!-- 結果の登録とシェア。全滅・全制覇の画面に差し込んで使う -->
   <div class="rec" id="recBox" hidden>
     <div class="rec-reg" id="recReg">
-      <input id="recName" maxlength="12" placeholder="なまえ（12文字まで）" autocomplete="nickname" enterkeyhint="done">
+      <input id="recName" maxlength="12" placeholder="ニックネーム（12文字まで）" autocomplete="nickname" enterkeyhint="done">
       <button class="btn" id="btnRegister">ランキングに登録</button>
     </div>
     <p class="rec-msg" id="recMsg"></p>
@@ -4635,12 +4635,16 @@ addEventListener("keydown", (e) => {
 /* ============================================================
    8.5 結果のシェアとオンラインランキング（迎撃ロードと同じ GAS に game="million" で記録）
    ============================================================ */
-const RANKING_API = "";
-const GAME_ID = "million";
+const RANKING_API = "https://script.google.com/macros/s/AKfycbyNh85RNVYJM1_cn5vn6d4_lFm-3_9MeQZe1vMGU4xk-fHRvGbbGUIgkgI2QUXhYyySMw/exec";
+const GAME_ID = "nagasaki";
+let rankReady = false;   // 受け側が長崎クエストに対応していると確かめられたら true（それまでランキングは出さない・送らない）
+/* AIへの注文で楽にしたゲームは、ランキングに入れない。兵力はマップに残って次の面へ続くので、一度でも使ったら、隊長をとりなおすまで（ev: が消えるまで）対象外 */
+function markEased() { const o = Order.all(); if (o.enemy < 1 || o.speed < 1 || o.army > 0 || o.food > 1 || o.giant === false) store.set("rk.eased", 1); }
 const SHARE_URL = "https://machino-ai.jp/ad-games/million_march.html";
 /* プレイ回数の集計（AIゲーム実験室の全ゲーム共通。1面始めるごとに1回）。失敗しても遊ぶのには関係ない */
 function countPlay() {
-  if (!RANKING_API) return;
+  markEased();
+  return;   // 長崎クエストは、プレイ回数を送らない
   try { fetch(RANKING_API, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "play", game: GAME_ID }) }).catch(() => {}); } catch (e) {}
 }
 const ovRank = document.getElementById("ovRank");
@@ -4852,7 +4856,10 @@ ovRank.querySelectorAll(".rk-tabs button").forEach((b) => b.addEventListener("cl
 document.getElementById("btnRankClose").addEventListener("click", () => { ovRank.hidden = true; });
 document.getElementById("btnRankTitle").addEventListener("click", () => openRanking("week"));
 document.getElementById("btnRankRec").addEventListener("click", () => openRanking("week"));
-if (RANKING_API) document.getElementById("btnRankTitle").hidden = false;
+if (RANKING_API && location.protocol !== "file:") fetch(RANKING_API + "?view=players", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+  if (!d.players || typeof d.players[GAME_ID] !== "number") return;
+  rankReady = true; document.getElementById("btnRankTitle").hidden = false;
+}).catch(() => {});
 
 /* 結果画面の数字は折り返さず、枠に入るまで文字を小さくする */
 function fitNums(root) {
@@ -4881,17 +4888,17 @@ const Result = {
     tab.insertBefore(recBox, tab.querySelector(".btn-row") || tab.querySelector(".btn"));
     recBox.hidden = false;
     fitNums(host);
-    const on = !!RANKING_API;
+    const eased = store.get("rk.eased", 0) === 1, on = rankReady && !eased;
     document.getElementById("recReg").hidden = !on;
-    document.getElementById("btnRankRec").hidden = !on;
-    recName.value = store.get("mm.name", "");
+    document.getElementById("btnRankRec").hidden = !rankReady;
+    recName.value = store.get("mm.name", "") || HERO_NAME;
     btnRegister.disabled = false; btnRegister.textContent = "ランキングに登録";
-    recMsg.textContent = on ? "今週のランキングに記録を残そう" : "";
+    recMsg.textContent = on ? "ランキングはみんなに見えるよ。本名は入れないでね" : rankReady ? "AIに注文して楽にしたゲームは、ランキングに入らないよ" : "";
     resultShare.prepare(lastResult);
   },
 };
 async function register() {
-  if (!RANKING_API || !lastResult || registered) return;
+  if (!rankReady || !lastResult || registered) return;
   const name = (recName.value || "").replace(/[\r\n\t]/g, " ").trim().slice(0, 12);
   if (!name) { recMsg.textContent = "なまえを入れてください"; recName.focus(); return; }
   store.set("mm.name", name);
