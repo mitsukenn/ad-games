@@ -824,6 +824,11 @@ rep("  document.getElementById(\"btnMapClear\").hidden = false;\n  ovClear.hidde
 rep("  ovOver.hidden = false;\n  Result.show(ovOver, { stage });",
     "  ovOver.hidden = false;\n  Result.show(ovOver, { stage });\n  Team.decorate(\"over\");")
 
+# --- 長崎クイズ（問題と画面は quiz.py） ---
+sys.path.insert(0, HERE)
+import quiz
+html = quiz.apply(html, False)
+
 with io.open(DST, "w", encoding="utf-8", newline="\n") as f:
     f.write(html)
 print("書き出し:", DST, len(html), "bytes")
